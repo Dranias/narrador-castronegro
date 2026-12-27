@@ -26,6 +26,20 @@ main{max-width:1100px;width:100%}
 button,select,input{min-height:44px;max-width:100%}.seat{min-height:0}
 @media(orientation:landscape){.table{aspect-ratio:1/1.05;max-width:min(560px,85vh)}}
 @media(min-width:800px){.game{display:grid;grid-template-columns:1.2fr 1fr;gap:20px;align-items:start}}
+button{border:2px solid var(--moon);font-weight:600}
+button.main{background:#ffc83d;color:#1a1300;border-color:#ffc83d;font-size:1.1rem;box-shadow:0 3px 10px #0005}
+button:disabled{box-shadow:none;filter:grayscale(1)}
+.seat{border-width:1px;font-weight:400}.seat.act{border-width:3px}.seat.on{border:4px solid #ff3b52;box-shadow:0 0 14px #ff3b52}
+.vote{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--card);border:3px solid #ff3b52;border-radius:14px;padding:12px;text-align:center;font-size:1.15rem;font-weight:700}
+button.lynch{display:block;width:100%;margin-top:8px;min-height:60px;background:#d60f2c;color:#fff;border:3px solid #fff;font-size:1.3rem;font-weight:800;animation:glow 1s ease-in-out infinite alternate}
+@keyframes glow{from{box-shadow:0 0 4px #ff3b52;transform:scale(.97)}to{box-shadow:0 0 24px 6px #ff3b52;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){button.lynch{animation:none;box-shadow:0 0 16px #ff3b52}}
+[data-seat]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}[data-seat] img{pointer-events:auto;-webkit-user-drag:none}
+dialog{width:min(92vw,400px);max-height:90vh;overflow:auto;background:var(--card);color:var(--ink);border:2px solid var(--moon);border-radius:18px;padding:20px}
+dialog::backdrop{background:#000b}dialog h2{text-align:center}dialog h3{font-size:.85rem;color:var(--soft);margin:8px 0 4px}dialog p{margin:6px 0}dialog hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.x{position:absolute;top:8px;right:8px;width:44px}
+.big{display:block;margin:28px auto 8px;max-width:70%;max-height:220px;object-fit:contain;text-align:center;font-size:6rem}
+.item{display:flex;gap:12px;align-items:center;width:100%;margin:8px 0;text-align:left}.item img{width:52px;height:52px;object-fit:contain}.item .emo{font-size:2rem}
 </style>
 </head>
 <body><main id="app"></main>
@@ -38,7 +52,7 @@ const IMG=Object.fromEntries(WANT.map(f=>[f,'assets/roles/'+f+'.png']));
 const pic=(f,c='',alt='')=>IMG[f]?`<img src="${IMG[f]}" class="${c}" alt="${alt}">`:'';
 const wolves=n=>n<12?2:n<17?3:4;
 const fresh=()=>({view:'names',known:[],players:[],n:0,step:0,phase:'setup',love:[],sheriff:null,model:null,fox:true,foxr:'',growl:null,heal:true,poison:true,wolf:null,healed:false,pois:null,queue:[],log:[]});
-let S=fresh(),hist=[],sel=null,ask=null;
+let S=fresh(),hist=[],sel=null,ask=null,page=false;
 try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
 ask=S.view==='game'?'resume':S.known.length?'clear':null;
 const $=document.getElementById('app');
@@ -122,7 +136,7 @@ function table(act){
  const N=S.players.length;
  return`<div class="table">${S.players.map((p,i)=>{
   const a=2*Math.PI*i/N-Math.PI/2,on=act&&(p.role===act||act==='Hombre lobo'&&p.turned)&&!p.dead;
-  return`<button class="seat ${p.dead?'dead':''} ${on?'act':''} ${sel===i?'on':''}" style="width:${N>12?16:21}%;left:${50+39*Math.cos(a)}%;top:${50+43*Math.sin(a)}%" data-seat="${i}">${p.dead&&IMG.muerto?pic('muerto','','muerto'):pic(FILES[p.role])||ROLES[p.role]}<b>${esc(p.name)}</b>${p.role}<br>${S.love.includes(i)?'💞':''}${p.turned?'🐺':''}${S.model===i?'🎯':''}${S.sheriff===i?(IMG.alguacil?'⭐ alguacil':'⭐'):''}${S.wolf===i&&S.phase==='night'?'🩸':''}${S.pois===i&&S.phase==='night'?'☠️':''}</button>`}).join('')}
+  return`<button class="seat ${p.dead?'dead':''} ${on?'act':''} ${sel===i?'on':''}" style="width:${N>12?16:21}%;left:${50+39*Math.cos(a)}%;top:${50+43*Math.sin(a)}%" data-seat="${i}"><span class="ic">${p.dead&&IMG.muerto?pic('muerto','','muerto'):pic(FILES[p.role])||ROLES[p.role]}</span><b>${esc(p.name)}</b>${p.role}<br>${S.love.includes(i)?'💞':''}${p.turned?'🐺':''}${S.model===i?'🎯':''}${S.sheriff===i?(IMG.alguacil?'⭐ alguacil':'⭐'):''}${S.wolf===i&&S.phase==='night'?'🩸':''}${S.pois===i&&S.phase==='night'?'☠️':''}</button>`}).join('')}
  <div class="mid">${S.view==='cards'?'Toca un asiento':(S.phase==='night'?'🌙 Noche '+S.n:'☀️ Día '+S.n)+'<br>'+S.players.filter(p=>!p.dead).length+' vivos'}</div></div>`;
 }
 const btn=(a,t,c='',d='')=>`<button data-a="${a}" class="${c}" ${d}>${t}</button>`;
@@ -133,8 +147,9 @@ function picker(){
 function render(){
  save();let h='';
  if(ask){$.innerHTML=ask==='resume'?`<h1>Hay una partida guardada</h1>${btn('resume','Continuar partida','main')}${btn('reset','Nueva partida','main')}`:`<h1>¿Borrar los nombres?</h1><p>Se quitarán todos los jugadores guardados.</p>${btn('yes','Sí, borrar','main')}${btn('no','No, conservarlos','main')}${S.view==='game'?btn('resume','Cancelar y seguir la partida','main'):''}`;return}
+ if(page){$.innerHTML=`${btn('close','← Volver')}<h1>Roles</h1>${Object.keys(INFO).map(k=>`<button class="item" data-info="${k}">${art(k,'')}<b>${INFO[k][0]}</b></button>`).join('')}`;return}
  if(S.view==='names'){
-  h=`<h1>¿Quiénes juegan hoy?</h1><p>Toca los nombres en el orden en que están sentados.</p>
+  h=`${btn('roles','📖 Ver roles')}<h1>¿Quiénes juegan hoy?</h1><p>Toca los nombres en el orden en que están sentados.</p>
   <div class="row"><input id="name" placeholder="Nombre nuevo" maxlength="14">${btn('add','Agregar')}</div>
   <div class="row">${S.known.map((n,k)=>{const at=S.players.findIndex(p=>p.name===n);return`<button data-k="${k}" class="${at<0?'':'on'}">${at<0?'':at+1+'. '}${esc(n)}</button>`}).join('')}</div>
   ${btn('cards',`Repartir cartas (${S.players.length} jugadores)`,'main',S.players.length<6||S.players.length>18?'disabled':'')}<p>De 6 a 18 jugadores.</p>`;
@@ -143,7 +158,8 @@ function render(){
   h=`<h1>Asigna las cartas</h1><p>Toca un jugador y elige la carta que le tocó. Lobos: ${w} de ${wolves(S.players.length)}. Los demás son del pueblo.</p>${table()}${picker()}${btn('start','Empezar la primera noche','main',w===wolves(S.players.length)?'':'disabled')}${btn('back','Volver a jugadores')}`;
  }else{
   const cur=S.phase==='night'?steps()[S.step]:null,q=S.queue[0],end=winner();
-  h='<div class="game">'+table(cur&&TEXT[cur][2])+'<div><div class="panel">';
+  const vote=S.phase==='day'&&!q&&!end;
+  h=(vote?`<div class="vote" role="status">👇 Selecciona al jugador que fue votado por el pueblo${sel!==null&&!P(sel).dead?btn('lynch','💀 ELIMINAR A '+nm(sel).toUpperCase(),'lynch'):''}</div>`:'')+'<div class="game">'+table(cur&&TEXT[cur][2])+'<div><div class="panel">';
   if(q)h+=`<h2>${q.t==='hunter'?'El cazador dispara':'Nuevo alguacil'}</h2><p>${nm(q.i)} murió. Toca ${q.t==='hunter'?'a quién dispara':'a su sucesor'}.</p>`;
   else if(end)h+=`<h2>${end}</h2>`;
   else if(cur){
@@ -171,14 +187,48 @@ function render(){
   }else{
    if(S.growl===null)S.growl=growls();save();
    h+=`<h2>Amanece</h2>${S.growl?'<p class="alert">🐻 Gruñe: hay un lobo junto al Domador de Osos.</p>':''}${(S.dawn||[]).map(x=>`<p class="alert">${esc(x)}</p>`).join('')||'<p>Nadie murió esta noche.</p>'}
-   <p>Debatan y voten. Toca al condenado.</p>
-   <div class="row">${sel!==null&&!P(sel).dead?btn('lynch','Eliminar a '+nm(sel)):''}</div>${btn('night','Que anochezca','main')}`;
+   <p>Debatan y voten.</p>
+   ${btn('night','Que anochezca','main')}`;
   }
-  h+=`</div>${picker()}<div class="row">${btn('undo','Deshacer','',hist.length?'':'disabled')}${btn('reset','Nueva partida')}</div><details><summary>Historial</summary>${S.log.map(x=>`<p>${esc(x)}</p>`).join('')}</details></div></div>`;
+  h+=`</div>${picker()}<div class="row">${btn('undo','Deshacer','',hist.length?'':'disabled')}${btn('reset','Nueva partida')}${btn('roles','📖 Roles')}</div><details><summary>Historial</summary>${S.log.map(x=>`<p>${esc(x)}</p>`).join('')}</details></div></div>`;
  }
  $.innerHTML=h;
 }
+const V='Matar a todos los Hombres Lobo.';
+const INFO={
+'Hombre lobo':['Hombres Lobo',['Cada noche devoran a un aldeano.'],'Matar al resto de habitantes de la aldea.'],
+Aldeano:['Aldeano',['No tiene ninguna habilidad especial.','Hay 9 Aldeanos Comunes en total.'],V],
+Vidente:['Vidente',['Cada noche despierta y puede ver la carta de algún jugador.'],V],
+Cupido:['Cupido',['Despierta la primera noche y designa a dos jugadores, que quedarán enamorados toda la partida.','Puede designarse a sí mismo como uno de los enamorados.','Si uno de los enamorados muere, el otro muere de pena inmediatamente después.','Un enamorado nunca puede votar en contra de su pareja (ni siquiera para despistar).','Si un enamorado es Aldeano y el otro Hombre Lobo o Flautista, el objetivo de ambos cambia: deberán eliminar a los demás jugadores para ganar.'],V],
+Bruja:['Bruja',['Despierta todas las noches después de los Hombres Lobo.','Tiene una poción curativa para resucitar y una venenosa que mata.','Solo puede usar cada una una vez.','Se puede resucitar a sí misma.'],V],
+Cazador:['Cazador',['Al morir dispara a otro jugador, que también muere.'],V],
+'Niña':['Niña',['Mientras los Hombres Lobo están despiertos, puede entreabrir los ojos para espiarlos.','No debe dejarse descubrir.'],V],
+'Ladrón':['Ladrón',['La primera noche mira las dos cartas sobrantes y puede cambiar la suya por una de ellas.','Si las dos son Hombres Lobo, está obligado a tomar una.'],'Cumplir el objetivo de su personaje.'],
+Zorro:['Zorro',['Despierta durante la noche y puede elegir un grupo de 3 jugadores vecinos.','Si en ese grupo hay al menos 1 Hombre Lobo, el narrador le hará un gesto afirmativo.','Si no hay ninguno, el Zorro pierde su poder para el resto de la partida.','Despierta todas las noches, pero no está obligado a usar su poder.'],V],
+'Domador de Osos':['Domador de Osos',['Cada mañana, tras descubrir las víctimas, si hay al menos un Hombre Lobo adyacente al Domador de Osos, el narrador emite un gruñido.','Solo se tienen en cuenta los vecinos que sigan en juego.'],V],
+'Niño Salvaje':['Niño Salvaje',['Al principio es un Aldeano.','Durante la primera noche elige un jugador.','Si ese jugador muere, el Niño Salvaje se transforma en Hombre Lobo.','Mientras siga vivo, actúa como Aldeano.'],'Cumplir el objetivo de su personaje.'],
+Alguacil:['Alguacil',['Es un cargo que se suma a la carta del jugador elegido.','Su voto vale por dos.','Al morir, nombra a su sucesor.'],'Cumplir el objetivo de su personaje.']
+};
+const art=(k,c)=>pic(k==='Alguacil'?'alguacil':FILES[k],c)||`<span class="${c} emo">${ROLES[k]||'⭐'}</span>`;
+const dlg=document.body.appendChild(document.createElement('dialog'));
+function show(k){
+ const [n,d,o]=INFO[k];
+ dlg.innerHTML=`<button class="x" aria-label="Cerrar">✕</button>${art(k,'big')}<h2>${n}</h2><hr><h3>Descripción</h3>${d.map(t=>`<p>${t}</p>`).join('')}<hr><h3>Objetivo</h3><p>${o}</p>`;
+ if(!dlg.open)dlg.showModal();dlg.scrollTop=0;
+}
+dlg.addEventListener('click',e=>{if(e.target.closest('.x'))dlg.close()});
+let timer,held=false,at=[0,0];
+const stop=()=>clearTimeout(timer);
+$.addEventListener('pointerdown',e=>{
+ held=false;stop();const b=e.target.closest('[data-seat]');if(!b)return;
+ at=[e.clientX,e.clientY];
+ timer=setTimeout(()=>{held=true;show(P(+b.dataset.seat).role)},500);
+});
+['pointerup','pointercancel'].forEach(t=>$.addEventListener(t,stop));
+$.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-at[0],e.clientY-at[1])>10)stop()});
+$.addEventListener('contextmenu',e=>{if(e.target.closest('[data-seat]'))e.preventDefault()});
 const A={
+roles(){page=true},close(){page=false},
 add(){const i=document.getElementById('name'),v=i.value.trim();if(v&&!S.known.includes(v)){S.known.push(v);if(S.players.length<18)S.players.push({name:v,role:'Aldeano'})}},
 cards(){S.view='cards';sel=null},back(){S.view='names'},
 start(){S.view='game';S.model=null;S.sheriff=null;S.players.forEach(p=>{p.dead=false;p.turned=false});night()},
@@ -197,7 +247,12 @@ no(){const k=S.known,pl=S.players.map(p=>({name:p.name,role:'Aldeano'}));S=Objec
 };
 $.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
- if(b.dataset.seat)return tap(+b.dataset.seat);
+ if(b.dataset.info)return show(b.dataset.info);
+ if(b.dataset.seat){
+  if(held){held=false;return}
+  if(e.target.closest('.ic')&&matchMedia('(hover:hover) and (pointer:fine)').matches)return show(P(+b.dataset.seat).role);
+  return tap(+b.dataset.seat);
+ }
  if(b.dataset.k){const n=S.known[b.dataset.k],at=S.players.findIndex(p=>p.name===n);if(at>=0)S.players.splice(at,1);else if(S.players.length<18)S.players.push({name:n,role:'Aldeano'});return render()}
  A[b.dataset.a]();if(b.dataset.a!=='next')render();
 });
