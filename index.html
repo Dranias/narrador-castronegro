@@ -6,13 +6,308 @@
 <title>Narrador de Castronegro</title>
 <meta name="claude:search" content="Guía para el narrador del juego de hombres lobo de Castronegro con cartas físicas. Se anotan jugadores en una mesa redonda, se activan las cartas de cada noche y se lleva quién sigue vivo.">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilos.css">
+<style>
+:root{--bg:#e8edf2;--card:#fff;--ink:#172235;--soft:#56657a;--moon:#b7791f;--blood:#a8283a;--line:#c3ceda;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101a2c;--card:#1c2941;--ink:#eef2f8;--soft:#a7b4c9;--moon:#f0c45c;--blood:#ef6b7a;--line:#34456a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#101a2c;--card:#1c2941;--ink:#eef2f8;--soft:#a7b4c9;--moon:#f0c45c;--blood:#ef6b7a;--line:#34456a;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:460px;margin:auto;padding:14px}h1,h2{font-family:Georgia,serif;margin:8px 0}h1{font-size:1.5rem}h2{font-size:1.25rem;color:var(--moon)}
+button,select,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+button{cursor:pointer}button.main{background:var(--ink);color:var(--bg);width:100%;margin-top:8px;font-weight:600}button:disabled{opacity:.4}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.row>input{flex:1;min-width:0}.on{border:2px solid var(--moon)}
+.table{position:relative;width:100%;aspect-ratio:1/1.15;margin:8px 0}
+.table:before{content:"";position:absolute;inset:17%;border-radius:50%;border:6px solid var(--line)}
+.seat{position:absolute;width:21%;transform:translate(-50%,-50%);padding:4px 2px;font-size:.7rem;line-height:1.2;overflow:hidden;overflow-wrap:anywhere}
+.seat b{display:block;font-size:.78rem}.seat.dead{opacity:.45;text-decoration:line-through}.seat.act{border:3px solid var(--moon)}
+.mid{position:absolute;inset:30% 24%;display:flex;flex-direction:column;justify-content:center;text-align:center;color:var(--soft);font-size:.9rem}
+.panel{background:var(--card);border-radius:14px;padding:12px;border-top:4px solid var(--moon)}.seat img{width:100%;max-height:44px;object-fit:contain;display:block}.art{height:90px;display:block;margin:auto}.table.img:before{display:none}.table.img{background:center/66% no-repeat}.alert{color:var(--blood);font-weight:600}
+main{max-width:1100px;width:100%}
+.table{container-type:inline-size;aspect-ratio:1/1.5;max-width:560px;margin-inline:auto}
+.seat{font-size:clamp(.5rem,2.7cqw,.9rem)}.seat b{font-size:1.1em}.seat img{max-height:9cqw}
+button,select,input{min-height:44px;max-width:100%}.seat{min-height:0}
+@media(orientation:landscape){.table{aspect-ratio:1/1.05;max-width:min(560px,85vh)}}
+@media(min-width:800px){.game{display:grid;grid-template-columns:1.2fr 1fr;gap:20px;align-items:start}}
+button{border:2px solid var(--moon);font-weight:600}
+button.main{background:#ffc83d;color:#1a1300;border-color:#ffc83d;font-size:1.1rem;box-shadow:0 3px 10px #0005}
+button:disabled{box-shadow:none;filter:grayscale(1)}
+.seat{border-width:1px;font-weight:400}.seat.act{border-width:3px}.seat.on{border:4px solid #ff3b52;box-shadow:0 0 14px #ff3b52}
+.vote{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--card);border:3px solid #ff3b52;border-radius:14px;padding:12px;text-align:center;font-size:1.15rem;font-weight:700}
+button.lynch{display:block;width:100%;margin-top:8px;min-height:60px;background:#d60f2c;color:#fff;border:3px solid #fff;font-size:1.3rem;font-weight:800;animation:glow 1s ease-in-out infinite alternate}
+@keyframes glow{from{box-shadow:0 0 4px #ff3b52;transform:scale(.97)}to{box-shadow:0 0 24px 6px #ff3b52;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){button.lynch{animation:none;box-shadow:0 0 16px #ff3b52}}
+[data-seat]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}[data-seat] img{pointer-events:auto;-webkit-user-drag:none}
+dialog{width:min(92vw,400px);max-height:90vh;overflow:auto;background:var(--card);color:var(--ink);border:2px solid var(--moon);border-radius:18px;padding:20px}
+dialog::backdrop{background:#000b}dialog h2{text-align:center}dialog h3{font-size:.85rem;color:var(--soft);margin:8px 0 4px}dialog p{margin:6px 0}dialog hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.x{position:absolute;top:8px;right:8px;width:44px}
+.big{display:block;margin:28px auto 8px;max-width:70%;max-height:220px;object-fit:contain;text-align:center;font-size:6rem}
+.item{display:flex;gap:12px;align-items:center;width:100%;margin:8px 0;text-align:left}.item img{width:52px;height:52px;object-fit:contain}.item .emo{font-size:2rem}
+/* ===== Tema "Grimorio del Narrador" ===== */
+:root,:root[data-theme=light],:root:not([data-theme=light]){--bg:#060913;--card:#11182c;--ink:#f1f5f9;--soft:#94a3b8;--moon:#d4af37;--blood:#f87171;--line:#3a3520;color-scheme:dark}
+body{min-height:100vh;background:radial-gradient(circle at 35% 45%,#1c2a4e88,transparent 60%),#060913;font-family:Inter,system-ui,sans-serif}
+main{max-width:1500px}h1,h2,.seat small,.brand b{font-family:Cinzel,Georgia,serif}h1,h2{color:#fde68a}
+button,select,input{border:1px solid #d4af3755;background:linear-gradient(145deg,#161f38,#0b101e)}
+button.main{background:linear-gradient(135deg,#f5cf58,#d4af37 50%,#b88a1e);color:#141005;font-family:Cinzel,Georgia,serif;text-transform:uppercase;letter-spacing:.08em;border:0;border-radius:12px;box-shadow:0 4px 20px #d4af3759}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center;padding-bottom:12px;border-bottom:1px solid #d4af3726}
+.brand b{display:block;font-size:1.25rem;color:#fde68a;letter-spacing:.08em}.brand small{color:var(--soft);text-transform:uppercase;letter-spacing:.2em;font-size:.65rem}
+.badges{display:flex;gap:8px}.badges span{padding:5px 12px;border-radius:99px;border:1px solid #d4af3755;background:#11182c;font-size:.85rem}.badges span+span{border-color:#10b98155;color:#6ee7b7}.badges span:last-child{border-color:#47556977;color:var(--soft)}
+.table{max-width:600px}.table:before{inset:17%;border:2px solid #d4af374d;background:radial-gradient(circle,#38529444,transparent 70%);box-shadow:0 0 0 10px transparent,0 0 0 11px #d4af3726,inset 0 0 40px #11182c}
+.mid{inset:auto;left:50%;top:50%;translate:-50% -50%;width:27%;aspect-ratio:1;border-radius:50%;border:1px solid #d4af3733;background:#080c18cc;color:#fde68a;font-family:Cinzel,Georgia,serif;font-size:clamp(.75rem,2.6vmin,1.2rem)}
+.seat{border-radius:16px;border:1px solid #d4af3759;background:linear-gradient(180deg,#161f38eb,#0b101ef5);box-shadow:0 10px 25px -5px #000c;padding:8px 4px}
+.seat .ic{display:flex;justify-content:center;font-size:1.6em}.seat img{width:10cqw;height:10cqw;max-height:56px;max-width:56px;border-radius:50%;object-fit:cover;border:2px solid #d4af37;margin-bottom:4px}
+.seat b{color:#fff}.seat small{display:block;color:#fde68acc;font-size:.9em}
+.seat.dead{filter:grayscale(.85);opacity:.6}.seat.act{border:2px solid #facc15;animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 18px #facc1570}50%{box-shadow:0 0 38px #facc15cc}}
+.panel{background:linear-gradient(145deg,#11182cee,#0a0f1dee);border:1px solid #d4af3740;border-top:4px solid #d4af37;border-radius:18px;padding:22px;text-align:center;box-shadow:0 20px 50px -12px #000b}
+.panel .hero{width:96px;height:96px;margin:0 auto;border-radius:50%;border:2px solid #d4af37b3;object-fit:cover;display:block;box-shadow:0 0 30px #d4af3747}
+.pill{display:inline-block;margin-top:-8px;position:relative;background:#d4af37;color:#060913;border-radius:99px;padding:2px 12px;font-size:.65rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase}
+.panel h2{font-size:1.8rem}.who{color:var(--soft);font-size:.75rem;letter-spacing:.15em;text-transform:uppercase}
+.quote{font-style:italic;background:#060913aa;border:1px solid #d4af3733;border-radius:12px;padding:16px}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+details{background:#0b101e;border:1px solid #d4af3740;border-radius:18px;padding:14px 18px}summary{cursor:pointer;font-family:Cinzel,Georgia,serif;color:#fde68a}
+.log{max-height:190px;overflow:auto}.log p{border-left:1px solid #d4af3733;padding-left:12px;margin:0;padding-block:6px;font-size:.85rem}.log p:before{content:"●";color:#d4af37;margin-left:-17px;margin-right:8px;font-size:.6rem}
+@media(prefers-reduced-motion:reduce){.seat.act{animation:none}}
+/* ===== Colores de Castronegro: rojo, crema y negro ===== */
+:root,:root[data-theme=light],:root:not([data-theme=light]){--bg:#7a1a0c;--card:#22100b;--ink:#fff4d6;--soft:#e3c9a0;--moon:#f0d76a;--blood:#ffb4a2;--line:#8a5a2b}
+body{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.55' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .05 0 0 0 0 0 0 0 0 0 0 0 0 0 .7 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),radial-gradient(circle at 50% 30%,#a92f12,#6d150a 70%,#4a0d06);background-attachment:fixed}
+h1,h2,.brand b,button.main,summary{font-family:Oswald,Impact,sans-serif}h1,h2,.brand b,summary,.mid,.seat small,.quote{color:#f0d76a}h1,h2,.brand b{text-shadow:2px 3px 0 #000a}
+button,select,input,.seat,.panel,details,.badges span,.mid,.quote{background:#22100bee;border-color:#f0d76a66}
+.badges span+span,.badges span:last-child{color:#fff4d6;border-color:#f0d76a66}
+button.main{background:#f0d76a;color:#22100b}.seat.act{border-color:#f0d76a}.panel{border-top-color:#f0d76a}.table:before{border-color:#000a;background:radial-gradient(circle,#00000055,transparent 70%)}
+.top{border-color:#f0d76a66}.vote{background:#22100b;border-color:#f0d76a}.seat.on{border-color:#fff;box-shadow:0 0 16px #fff}
+button.lynch{background:#000;color:#f0d76a;border-color:#f0d76a}
+.locked{border:2px dashed #f0d76a;border-radius:12px;padding:14px;font-weight:700}
+</style>
 </head>
-<body>
-  <main id="app"></main>
-  <!-- El orden importa: datos, reglas e interfaz -->
-  <script src="js/datos.js"></script>
-  <script src="js/juego.js"></script>
-  <script src="js/interfaz.js"></script>
+<body><main id="app"></main>
+<script>
+const ROLES={Aldeano:'🧑‍🌾','Hombre lobo':'🐺',Vidente:'🔮',Bruja:'🧪',Cazador:'🏹',Cupido:'💘','Niña':'👧','Ladrón':'🗝️',Zorro:'🦊','Niño Salvaje':'🌿','Domador de Osos':'🐻'};
+const KEY='castronegro1',IK='castronegro-img';
+const FILES={Aldeano:'aldeano','Hombre lobo':'lobo_comun',Vidente:'vidente',Bruja:'bruja',Cazador:'cazador',Cupido:'cupido','Niña':'nina_pequena','Ladrón':'ladron',Zorro:'zorro','Niño Salvaje':'nino_salvaje','Domador de Osos':'domador_osos'};
+const WANT=[...Object.values(FILES),'muerto','alguacil','pocion_vida','pocion_muerte'];
+const IMG=Object.fromEntries(WANT.map(f=>[f,'assets/roles/'+f+'.png']));
+const pic=(f,c='',alt='')=>IMG[f]?`<img src="${IMG[f]}" class="${c}" alt="${alt}">`:'';
+const wolves=n=>n<12?2:n<17?3:4;
+const fresh=()=>({view:'names',known:[],players:[],n:0,step:0,phase:'setup',love:[],sheriff:null,model:null,fox:true,foxr:'',growl:null,voted:false,notes:[],heal:true,poison:true,wolf:null,healed:false,pois:null,queue:[],log:[]});
+let S=fresh(),hist=[],sel=null,ask=null,page=false;
+try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+ask=S.view==='game'?'resume':S.known.length?'clear':null;
+const $=document.getElementById('app');
+const esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const P=i=>S.players[i];
+const nm=i=>esc(P(i).name);
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function mark(){hist.push(JSON.stringify(S));if(hist.length>40)hist.shift()}
+
+function steps(){
+ const has=r=>S.players.some(p=>p.role===r),a=[];
+ if(S.n===1)a.push('alguacil');
+ if(S.n===1){if(has('Ladrón'))a.push('ladron');if(has('Cupido'))a.push('cupido','love')}
+ if(S.n===1&&has('Niño Salvaje'))a.push('nino');
+ if(has('Vidente'))a.push('vidente');
+ if(has('Zorro'))a.push('zorro');
+ a.push('lobos');
+ if(has('Bruja'))a.push('bruja');
+ return a;
+}
+const TEXT={
+alguacil:['Alguacil','«Despierten todos y elijan al alguacil». Toca el asiento del elegido.',null],
+nino:['Niño Salvaje','«Niño Salvaje, despierta y señala a tu modelo». Toca su asiento. Si el modelo muere, el niño se vuelve lobo.','Niño Salvaje'],
+zorro:['Zorro','«Zorro, despierta». Si quiere usar su poder, toca al jugador del centro de un grupo de 3 vecinos. No está obligado.','Zorro'],
+ladron:['Ladrón','«Ladrón, despierta». Muéstrale las 2 cartas sobrantes. Si cambia, toca su asiento y elige su nueva carta. Si las dos son lobos, debe tomar una.','Ladrón'],
+cupido:['Cupido','«Cupido, despierta y señala a dos enamorados». Toca dos asientos.','Cupido'],
+love:['Enamorados','Toca el hombro de los enamorados. «Despierten, reconózcanse y vuelvan a dormir».',null],
+vidente:['Vidente','«Vidente, despierta y señala a quién quieres conocer». Toca el asiento y muéstrale la carta.','Vidente'],
+lobos:['Hombres lobo','«Lobos, despierten y elijan una víctima». Toca a la víctima. La niña puede espiar entreabriendo los ojos.','Hombre lobo'],
+bruja:['Bruja','«Bruja, despierta». Señálale la víctima. Puede usar cada poción una sola vez. Para envenenar, toca un asiento.','Bruja']};
+
+const isWolf=p=>p.role==='Hombre lobo'||!!p.turned;
+function kill(i,why){
+ const p=P(i);if(!p||p.dead)return;
+ p.dead=true;S.log.push(`${p.name} (${p.role}) murió: ${why}`);
+ if(why==='de amor')S.notes.push(`💔 ${p.name} murió de amor porque su pareja murió. Anúncialo al pueblo.`);
+ if(i===S.model)S.players.forEach(c=>{if(c.role==='Niño Salvaje'&&!c.dead&&!c.turned){c.turned=true;S.log.push(`Secreto, no leer: ${c.name} (Niño Salvaje) ahora es hombre lobo`)}});
+ if(p.role==='Cazador')S.queue.push({t:'hunter',i});
+ if(S.sheriff===i){S.sheriff=null;S.queue.push({t:'sheriff',i})}
+ if(S.love.includes(i))S.love.forEach(j=>kill(j,'de amor'));
+}
+function near(i){
+ const N=S.players.length,side=d=>{for(let k=1;k<N;k++){const j=(i+d*k+N*k)%N;if(!P(j).dead)return j}return i};
+ return[...new Set([side(-1),i,side(1)])];
+}
+const hasWolf=a=>a.some(j=>!P(j).dead&&isWolf(P(j)));
+const growls=()=>S.players.some((p,i)=>!p.dead&&p.role==='Domador de Osos'&&hasWolf(near(i).filter(j=>j!==i)));
+function winner(){
+ if(S.queue.length||S.phase==='setup')return'';
+ const v=S.players.map((p,i)=>i).filter(i=>!P(i).dead),w=v.filter(i=>isWolf(P(i))).length;
+ if(!v.length)return'Nadie sobrevive';
+ if(v.length===2&&v.every(i=>S.love.includes(i))&&w===1)return'Ganan los enamorados';
+ if(!w)return'Gana el pueblo';
+ if(w===v.length)return'Ganan los hombres lobo';
+ return'';
+}
+function night(){S.n++;S.step=0;S.phase='night';S.wolf=S.pois=null;S.healed=false;S.foxr='';S.notes=[];sel=null}
+function next(){
+ mark();sel=null;S.step++;
+ if(S.step>=steps().length){
+  S.phase='day';S.growl=null;S.voted=false;S.notes=[];const before=S.log.length;
+  if(S.wolf!==null&&!S.healed)kill(S.wolf,'devorado');
+  if(S.pois!==null)kill(S.pois,'envenenado');
+  S.dawn=S.log.slice(before);
+ }
+ render();
+}
+function tap(i){
+ const cur=S.phase==='night'?steps()[S.step]:null,q=S.queue[0];
+ if(S.view==='cards'){sel=i;return render()}
+ if(q){if(!P(i).dead){mark();S.queue.shift();if(q.t==='hunter')kill(i,'disparo del cazador');else{S.sheriff=i;S.log.push(P(i).name+' es el nuevo alguacil')}}return render()}
+ sel=i;
+ if(!P(i).dead){
+  if(cur==='cupido'){mark();if(S.love.includes(i))S.love=S.love.filter(j=>j!==i);else if(S.love.length<2)S.love.push(i)}
+  if(cur==='nino'&&P(i).role!=='Niño Salvaje'){mark();S.model=i}
+  if(cur==='alguacil'){mark();S.sheriff=i}
+  if(cur==='lobos'){mark();S.wolf=i}
+ }
+ render();
+}
+function table(act){
+ const N=S.players.length;
+ return`<div class="table">${S.players.map((p,i)=>{
+  const a=2*Math.PI*i/N-Math.PI/2,on=act&&(p.role===act||act==='Hombre lobo'&&p.turned)&&!p.dead;
+  return`<button class="seat ${p.dead?'dead':''} ${on?'act':''} ${sel===i?'on':''}" style="width:${N>12?16:21}%;left:${50+39*Math.cos(a)}%;top:${50+43*Math.sin(a)}%" data-seat="${i}"><span class="ic">${p.dead&&IMG.muerto?pic('muerto','','muerto'):pic(FILES[p.role])||ROLES[p.role]}</span><b>${esc(p.name)}</b><small>${p.role}</small>${S.love.includes(i)?'💞':''}${p.turned?'🐺':''}${S.model===i?'🎯':''}${S.sheriff===i?(IMG.alguacil?'⭐ alguacil':'⭐'):''}${S.wolf===i&&S.phase==='night'?'🩸':''}${S.pois===i&&S.phase==='night'?'☠️':''}</button>`}).join('')}
+ <div class="mid">${S.view==='cards'?'Toca un asiento':(S.phase==='night'?'🌙 Noche '+S.n:'☀️ Día '+S.n)+'<br>'+S.players.filter(p=>!p.dead).length+' vivos'}</div></div>`;
+}
+const btn=(a,t,c='',d='')=>`<button data-a="${a}" class="${c}" ${d}>${t}</button>`;
+function picker(){
+ if(sel===null||!P(sel))return'';
+ return`<div class="row"><select id="role" aria-label="Carta">${Object.keys(ROLES).map(r=>`<option ${P(sel).role===r?'selected':''}>${r}</option>`).join('')}</select><span>Carta de ${nm(sel)}</span></div>`;
+}
+function render(){
+ save();let h='';
+ if(ask){$.innerHTML=ask==='resume'?`<h1>Hay una partida guardada</h1>${btn('resume','Continuar partida','main')}${btn('reset','Nueva partida','main')}`:`<h1>¿Borrar los nombres?</h1><p>Se quitarán todos los jugadores guardados.</p>${btn('yes','Sí, borrar','main')}${btn('no','No, conservarlos','main')}${S.view==='game'?btn('resume','Cancelar y seguir la partida','main'):''}`;return}
+ if(page){$.innerHTML=`${btn('close','← Volver')}<h1>Roles</h1>${Object.keys(INFO).map(k=>`<button class="item" data-info="${k}">${art(k,'')}<b>${INFO[k][0]}</b></button>`).join('')}`;return}
+ if(S.view==='names'){
+  h=`${btn('roles','📖 Ver roles')}<h1>¿Quiénes juegan hoy?</h1><p>Toca los nombres en el orden en que están sentados.</p>
+  <div class="row"><input id="name" placeholder="Nombre nuevo" maxlength="14">${btn('add','Agregar')}</div>
+  <div class="row">${S.known.map((n,k)=>{const at=S.players.findIndex(p=>p.name===n);return`<button data-k="${k}" class="${at<0?'':'on'}">${at<0?'':at+1+'. '}${esc(n)}</button>`}).join('')}</div>
+  ${btn('cards',`Repartir cartas (${S.players.length} jugadores)`,'main',S.players.length<6||S.players.length>18?'disabled':'')}<p>De 6 a 18 jugadores.</p>`;
+ }else if(S.view==='cards'){
+  const w=S.players.filter(p=>p.role==='Hombre lobo').length;
+  h=`<h1>Asigna las cartas</h1><p>Toca un jugador y elige la carta que le tocó. Lobos: ${w} de ${wolves(S.players.length)}. Los demás son del pueblo.</p>${table()}${picker()}${btn('start','Empezar la primera noche','main',w===wolves(S.players.length)?'':'disabled')}${btn('back','Volver a jugadores')}`;
+ }else{
+  const cur=S.phase==='night'?steps()[S.step]:null,q=S.queue[0],end=winner();
+  const vote=S.phase==='day'&&!q&&!end&&!S.voted;
+  const notes=(S.notes||[]).map(x=>`<p class="vote" role="alert">${esc(x)}</p>`).join('');
+  const alive=S.players.filter(p=>!p.dead).length;
+  h=`<header class="top"><div class="brand"><b>LA ALDEA DE CASTRONEGRO</b><small>Guía del narrador · versión 10</small></div><div class="badges"><span>${S.phase==='night'?'🌙 Noche':'☀️ Día'} ${S.n}</span><span>${alive} vivos</span><span>${S.players.length-alive} caídos</span></div></header>`+notes+(vote?`<div class="vote" role="status">👇 Selecciona al jugador que fue votado por el pueblo${sel!==null&&!P(sel).dead?btn('lynch','💀 ELIMINAR A '+nm(sel).toUpperCase(),'lynch'):''}</div>`:'')+'<div class="game">'+table(cur&&TEXT[cur][2])+'<div><div class="panel">';
+  if(q)h+=`<h2>${q.t==='hunter'?'El cazador dispara':'Nuevo alguacil'}</h2><p>${nm(q.i)} murió. Toca ${q.t==='hunter'?'a quién dispara':'a su sucesor'}.</p>`;
+  else if(end)h+=`<h2>${end}</h2>`;
+  else if(cur){
+   const [t,d,r]=TEXT[cur];
+   const who=S.players.filter(p=>!p.dead&&(p.role===r||r==='Hombre lobo'&&p.turned)).map(p=>esc(p.name)).join(', ');
+   h+=`${pic(cur==='alguacil'?'alguacil':FILES[r],'hero')}<span class="pill">Turno nocturno</span><h2>${t}</h2>${who?`<p class="who">Jugador: ${who}</p>`:''}<p class="quote">${d}</p>`;
+   if(cur==='bruja')h+=`<div class="row">${pic('pocion_vida','art','Poción de vida')}${pic('pocion_muerte','art','Poción de muerte')}</div>`;
+   if(r&&!S.players.some(p=>(p.role===r||r==='Hombre lobo'&&p.turned)&&!p.dead))h+='<p class="alert">Ya no queda vivo: llámalo igual para no delatarlo y continúa.</p>';
+   else if(cur==='vidente'&&sel!==null)h+=`<p><b>${nm(sel)}: ${P(sel).role}</b></p>`;
+   if(cur==='zorro'&&S.players.some(p=>p.role==='Zorro'&&!p.dead)){
+    if(S.foxr)h+=`<p class="alert">${S.foxr}</p>`;
+    else if(!S.fox)h+='<p class="alert">Perdió su poder. Llámalo y continúa.</p>';
+    else if(sel!==null&&!P(sel).dead)h+=`<p>Grupo: ${near(sel).map(nm).join(', ')}</p>${btn('fox','Revisar este grupo')}`;
+   }
+   if(cur==='nino'&&S.model!==null)h+=`<p class="alert">Modelo: ${nm(S.model)}</p>`;
+   if(cur==='alguacil'&&S.sheriff!==null)h+=`<p class="alert">Alguacil: ${nm(S.sheriff)}</p>`;
+   if(cur==='love')h+=`<p><b>${S.love.map(nm).join(' y ')}</b></p>`;
+   if(cur==='lobos'&&S.wolf!==null)h+=`<p class="alert">Víctima: ${nm(S.wolf)}</p>`;
+   if(cur==='bruja'&&S.players.some(p=>p.role==='Bruja'&&!p.dead)){
+    h+=`<p class="alert">Víctima: ${S.wolf===null?'nadie':nm(S.wolf)}</p><div class="row">
+    ${btn('heal',S.healed?'Quitar curación':'Usar poción de vida',S.healed?'on':'',S.wolf!==null&&(S.heal||S.healed)?'':'disabled')}
+    ${btn('poison',S.pois!==null?'Quitar veneno':sel!==null?'Envenenar a '+nm(sel):'Toca a quién envenenar',S.pois!==null?'on':'',S.pois!==null||(S.poison&&sel!==null&&!P(sel).dead)?'':'disabled')}</div>`;
+   }
+   const wait=(cur==='cupido'&&S.love.length<2&&S.players.some(p=>p.role==='Cupido'&&!p.dead))||(cur==='lobos'&&S.wolf===null)||(cur==='alguacil'&&S.sheriff===null)||(cur==='nino'&&S.model===null&&S.players.some(p=>p.role==='Niño Salvaje'&&!p.dead));
+   h+=btn('next','Siguiente','main',wait?'disabled':'');
+  }else{
+   if(S.growl===null)S.growl=growls();save();
+   h+=`<h2>Amanece</h2>${S.growl&&S.players.some(p=>!p.dead&&p.role==='Domador de Osos')?'<p class="alert">🐻 Gruñe: hay un lobo junto al Domador de Osos.</p>':''}${(S.dawn||[]).map(x=>`<p class="alert">${esc(x)}</p>`).join('')||'<p>Nadie murió esta noche.</p>'}
+   <p>${S.voted?'El pueblo ya votó.':'Debatan y voten para poder continuar.'}</p>
+   ${S.voted?btn('night','🌙 Que anochezca','main'):'<p class="locked">🔒 Para que anochezca, primero toca al jugador votado y elimínalo.</p>'}`;
+  }
+  h+=`</div>${picker()}<div class="tools">${btn('undo','↩ Deshacer','',hist.length?'':'disabled')}${btn('reset','⟳ Nueva partida')}${btn('roles','📖 Roles')}</div><details open><summary>Historial de la Aldea</summary><div class="log">${[...S.log].reverse().map(x=>`<p>${esc(x)}</p>`).join('')}</div></details></div></div>`;
+ }
+ $.innerHTML=h;
+}
+const V='Matar a todos los Hombres Lobo.';
+const INFO={
+'Hombre lobo':['Hombres Lobo',['Cada noche devoran a un aldeano.'],'Matar al resto de habitantes de la aldea.'],
+Aldeano:['Aldeano',['No tiene ninguna habilidad especial.','Hay 9 Aldeanos Comunes en total.'],V],
+Vidente:['Vidente',['Cada noche despierta y puede ver la carta de algún jugador.'],V],
+Cupido:['Cupido',['Despierta la primera noche y designa a dos jugadores, que quedarán enamorados toda la partida.','Puede designarse a sí mismo como uno de los enamorados.','Si uno de los enamorados muere, el otro muere de pena inmediatamente después.','Un enamorado nunca puede votar en contra de su pareja (ni siquiera para despistar).','Si un enamorado es Aldeano y el otro Hombre Lobo o Flautista, el objetivo de ambos cambia: deberán eliminar a los demás jugadores para ganar.'],V],
+Bruja:['Bruja',['Despierta todas las noches después de los Hombres Lobo.','Tiene una poción curativa para resucitar y una venenosa que mata.','Solo puede usar cada una una vez.','Se puede resucitar a sí misma.'],V],
+Cazador:['Cazador',['Al morir dispara a otro jugador, que también muere.'],V],
+'Niña':['Niña',['Mientras los Hombres Lobo están despiertos, puede entreabrir los ojos para espiarlos.','No debe dejarse descubrir.'],V],
+'Ladrón':['Ladrón',['La primera noche mira las dos cartas sobrantes y puede cambiar la suya por una de ellas.','Si las dos son Hombres Lobo, está obligado a tomar una.'],'Cumplir el objetivo de su personaje.'],
+Zorro:['Zorro',['Despierta durante la noche y puede elegir un grupo de 3 jugadores vecinos.','Si en ese grupo hay al menos 1 Hombre Lobo, el narrador le hará un gesto afirmativo.','Si no hay ninguno, el Zorro pierde su poder para el resto de la partida.','Despierta todas las noches, pero no está obligado a usar su poder.'],V],
+'Domador de Osos':['Domador de Osos',['Cada mañana, tras descubrir las víctimas, si hay al menos un Hombre Lobo adyacente al Domador de Osos, el narrador emite un gruñido.','Solo se tienen en cuenta los vecinos que sigan en juego.'],V],
+'Niño Salvaje':['Niño Salvaje',['Al principio es un Aldeano.','Durante la primera noche elige un jugador.','Si ese jugador muere, el Niño Salvaje se transforma en Hombre Lobo.','Mientras siga vivo, actúa como Aldeano.'],'Cumplir el objetivo de su personaje.'],
+Alguacil:['Alguacil',['Es un cargo que se suma a la carta del jugador elegido.','Su voto vale por dos.','Al morir, nombra a su sucesor.'],'Cumplir el objetivo de su personaje.']
+};
+const art=(k,c)=>pic(k==='Alguacil'?'alguacil':FILES[k],c)||`<span class="${c} emo">${ROLES[k]||'⭐'}</span>`;
+const dlg=document.body.appendChild(document.createElement('dialog'));
+function show(k){
+ const [n,d,o]=INFO[k];
+ dlg.innerHTML=`<button class="x" aria-label="Cerrar">✕</button>${art(k,'big')}<h2>${n}</h2><hr><h3>Descripción</h3>${d.map(t=>`<p>${t}</p>`).join('')}<hr><h3>Objetivo</h3><p>${o}</p>`;
+ if(!dlg.open)dlg.showModal();dlg.scrollTop=0;
+}
+dlg.addEventListener('click',e=>{if(e.target.closest('.x'))dlg.close()});
+let timer,held=false,at=[0,0];
+const stop=()=>clearTimeout(timer);
+$.addEventListener('pointerdown',e=>{
+ held=false;stop();const b=e.target.closest('[data-seat]');if(!b)return;
+ at=[e.clientX,e.clientY];
+ timer=setTimeout(()=>{held=true;show(P(+b.dataset.seat).role)},500);
+});
+['pointerup','pointercancel'].forEach(t=>$.addEventListener(t,stop));
+$.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-at[0],e.clientY-at[1])>10)stop()});
+$.addEventListener('contextmenu',e=>{if(e.target.closest('[data-seat]'))e.preventDefault()});
+const A={
+roles(){page=true},close(){page=false},
+add(){const i=document.getElementById('name'),v=i.value.trim();if(v&&!S.known.includes(v)){S.known.push(v);if(S.players.length<18)S.players.push({name:v,role:'Aldeano'})}},
+cards(){S.view='cards';sel=null},back(){S.view='names'},
+start(){S.view='game';S.model=null;S.sheriff=null;S.players.forEach(p=>{p.dead=false;p.turned=false});night()},
+next,
+heal(){mark();S.healed=!S.healed;S.heal=!S.healed},
+poison(){mark();if(S.pois!==null){S.pois=null;S.poison=true}else{S.pois=sel;S.poison=false}},
+fox(){mark();const y=hasWolf(near(sel));if(!y)S.fox=false;S.foxr=y?'Haz un gesto afirmativo: hay al menos un lobo.':'Haz un gesto negativo: no hay lobos. Pierde su poder.'},
+sheriff(){mark();S.sheriff=sel;S.log.push(P(sel).name+' es alguacil')},
+lynch(){if(S.voted)return;mark();S.voted=true;S.notes=[];kill(sel,'votación');sel=null},
+night(){if(S.phase==='day'&&!S.voted)return;mark();night()},
+undo(){if(hist.length){S=JSON.parse(hist.pop());sel=null}},
+reset(){ask='clear'},
+resume(){ask=null},
+yes(){S=fresh();hist=[];sel=null;ask=null},
+no(){const k=S.known,pl=S.players.map(p=>({name:p.name,role:'Aldeano'}));S=Object.assign(fresh(),{known:k,players:pl});hist=[];sel=null;ask=null}
+};
+$.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.info)return show(b.dataset.info);
+ if(b.dataset.seat){
+  if(held){held=false;return}
+  if(e.target.closest('.ic')&&matchMedia('(hover:hover) and (pointer:fine)').matches)return show(P(+b.dataset.seat).role);
+  return tap(+b.dataset.seat);
+ }
+ if(b.dataset.k){const n=S.known[b.dataset.k],at=S.players.findIndex(p=>p.name===n);if(at>=0)S.players.splice(at,1);else if(S.players.length<18)S.players.push({name:n,role:'Aldeano'});return render()}
+ A[b.dataset.a]();if(b.dataset.a!=='next')render();
+});
+$.addEventListener('change',e=>{if(e.target.id==='role'){mark();P(sel).role=e.target.value;render()}});
+$.addEventListener('change',async e=>{
+ if(e.target.id!=='imgs')return;
+ for(const f of e.target.files){
+  const k=f.name.replace(/\.[^.]+$/,'').toLowerCase();if(!WANT.includes(k))continue;
+  try{const b=await createImageBitmap(f),m=k==='table'?500:160,z=Math.min(1,m/Math.max(b.width,b.height)),c=document.createElement('canvas');
+  c.width=b.width*z;c.height=b.height*z;c.getContext('2d').drawImage(b,0,0,c.width,c.height);IMG[k]=c.toDataURL('image/webp',.85)}catch(x){}
+ }
+ try{localStorage.setItem(IK,JSON.stringify(IMG))}catch(x){}
+ render();
+});
+render();
+</script>
 </body>
 </html>
