@@ -39,7 +39,7 @@ function render(){
   const vote=state.phase==='day'&&!q&&!end&&!state.voted;
   const notes=(state.notes||[]).map(x=>`<p class="vote" role="alert">${esc(x)}</p>`).join('');
   const alive=state.players.filter(p=>!p.dead).length;
-  h=`<header class="top"><div class="brand"><b>🌙 CASTRONEGRO</b><small>Grimorio del Narrador</small></div><div class="badges"><span>${state.phase==='night'?'🌙 Noche':'☀️ Día'} ${state.n}</span><span>${alive} vivos</span><span>${state.players.length-alive} caídos</span></div></header>`+notes+(vote?`<div class="vote" role="status">👇 Selecciona al jugador que fue votado por el pueblo${selectedSeat!==null&&!getPlayer(selectedSeat).dead?btn('lynch','💀 ELIMINAR A '+playerName(selectedSeat).toUpperCase(),'lynch'):''}</div>`:'')+'<div class="game">'+table(cur&&NIGHT_STEPS[cur][2])+'<div><div class="panel">';
+  h=`<header class="top"><div class="brand"><b>LA ALDEA DE CASTRONEGRO</b><small>Guía del narrador · versión 10</small></div><div class="badges"><span>${state.phase==='night'?'🌙 Noche':'☀️ Día'} ${state.n}</span><span>${alive} vivos</span><span>${state.players.length-alive} caídos</span></div></header>`+notes+(vote?`<div class="vote" role="status">👇 Selecciona al jugador que fue votado por el pueblo${selectedSeat!==null&&!getPlayer(selectedSeat).dead?btn('lynch','💀 ELIMINAR A '+playerName(selectedSeat).toUpperCase(),'lynch'):''}</div>`:'')+'<div class="game">'+table(cur&&NIGHT_STEPS[cur][2])+'<div><div class="panel">';
   if(q)h+=`<h2>${q.t==='hunter'?'El cazador dispara':'Nuevo alguacil'}</h2><p>${playerName(q.i)} murió. Toca ${q.t==='hunter'?'a quién dispara':'a su sucesor'}.</p>`;
   else if(end)h+=`<h2>${end}</h2>`;
   else if(cur){
@@ -69,7 +69,7 @@ function render(){
    if(state.growl===null)state.growl=growls();save();
    h+=`<h2>Amanece</h2>${state.growl&&state.players.some(p=>!p.dead&&p.role==='Domador de Osos')?'<p class="alert">🐻 Gruñe: hay un lobo junto al Domador de Osos.</p>':''}${(state.dawn||[]).map(x=>`<p class="alert">${esc(x)}</p>`).join('')||'<p>Nadie murió esta noche.</p>'}
    <p>${state.voted?'El pueblo ya votó.':'Debatan y voten para poder continuar.'}</p>
-   ${btn('night','Que anochezca','main',state.voted?'':'disabled')}`;
+   ${state.voted?btn('night','🌙 Que anochezca','main'):'<p class="locked">🔒 Para que anochezca, primero toca al jugador votado y elimínalo.</p>'}`;
   }
   h+=`</div>${picker()}<div class="tools">${btn('undo','↩ Deshacer','',undoStack.length?'':'disabled')}${btn('reset','⟳ Nueva partida')}${btn('roles','📖 Roles')}</div><details open><summary>Historial de la Aldea</summary><div class="log">${[...state.log].reverse().map(x=>`<p>${esc(x)}</p>`).join('')}</div></details></div></div>`;
  }
@@ -107,7 +107,7 @@ heal(){saveUndo();state.healed=!state.healed;state.heal=!state.healed},
 poison(){saveUndo();if(state.pois!==null){state.pois=null;state.poison=true}else{state.pois=selectedSeat;state.poison=false}},
 fox(){saveUndo();const y=hasWolf(near(selectedSeat));if(!y)state.fox=false;state.foxr=y?'Haz un gesto afirmativo: hay al menos un lobo.':'Haz un gesto negativo: no hay lobos. Pierde su poder.'},
 lynch(){if(state.voted)return;saveUndo();state.voted=true;state.notes=[];kill(selectedSeat,'votación');selectedSeat=null},
-night(){saveUndo();night()},
+night(){if(state.phase==='day'&&!state.voted)return;saveUndo();night()},
 undo(){if(undoStack.length){state=JSON.parse(undoStack.pop());selectedSeat=null}},
 reset(){ask='clear'},
 resume(){ask=null},

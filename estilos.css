@@ -58,3 +58,13 @@ button.main{background:linear-gradient(135deg,#f5cf58,#d4af37 50%,#b88a1e);color
 details{background:#0b101e;border:1px solid #d4af3740;border-radius:18px;padding:14px 18px}summary{cursor:pointer;font-family:Cinzel,Georgia,serif;color:#fde68a}
 .log{max-height:190px;overflow:auto}.log p{border-left:1px solid #d4af3733;padding-left:12px;margin:0;padding-block:6px;font-size:.85rem}.log p:before{content:"●";color:#d4af37;margin-left:-17px;margin-right:8px;font-size:.6rem}
 @media(prefers-reduced-motion:reduce){.seat.act{animation:none}}
+/* ===== Colores de Castronegro: rojo, crema y negro ===== */
+:root,:root[data-theme=light],:root:not([data-theme=light]){--bg:#7a1a0c;--card:#22100b;--ink:#fff4d6;--soft:#e3c9a0;--moon:#f0d76a;--blood:#ffb4a2;--line:#8a5a2b}
+body{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.55' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .05 0 0 0 0 0 0 0 0 0 0 0 0 0 .7 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),radial-gradient(circle at 50% 30%,#a92f12,#6d150a 70%,#4a0d06);background-attachment:fixed}
+h1,h2,.brand b,button.main,summary{font-family:Oswald,Impact,sans-serif}h1,h2,.brand b,summary,.mid,.seat small,.quote{color:#f0d76a}h1,h2,.brand b{text-shadow:2px 3px 0 #000a}
+button,select,input,.seat,.panel,details,.badges span,.mid,.quote{background:#22100bee;border-color:#f0d76a66}
+.badges span+span,.badges span:last-child{color:#fff4d6;border-color:#f0d76a66}
+button.main{background:#f0d76a;color:#22100b}.seat.act{border-color:#f0d76a}.panel{border-top-color:#f0d76a}.table:before{border-color:#000a;background:radial-gradient(circle,#00000055,transparent 70%)}
+.top{border-color:#f0d76a66}.vote{background:#22100b;border-color:#f0d76a}.seat.on{border-color:#fff;box-shadow:0 0 16px #fff}
+button.lynch{background:#000;color:#f0d76a;border-color:#f0d76a}
+.locked{border:2px dashed #f0d76a;border-radius:12px;padding:14px;font-weight:700}
