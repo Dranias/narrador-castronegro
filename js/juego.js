@@ -4,7 +4,7 @@
 'use strict';
 
 /** Estado inicial de una partida. */
-const createState=()=>({view:'names',known:[],players:[],n:0,step:0,phase:'setup',love:[],sheriff:null,model:null,fox:true,foxr:'',growl:null,heal:true,poison:true,wolf:null,healed:false,pois:null,queue:[],log:[]});
+const createState=()=>({view:'names',known:[],players:[],n:0,step:0,phase:'setup',love:[],sheriff:null,model:null,fox:true,foxr:'',growl:null,voted:false,notes:[],heal:true,poison:true,wolf:null,healed:false,pois:null,queue:[],log:[]});
 let state=createState(),undoStack=[],selectedSeat=null,ask=null,page=false;
 try{state=Object.assign(state,JSON.parse(localStorage.getItem(STORAGE_KEY))||{})}catch(e){}
 ask=state.view==='game'?'resume':state.known.length?'clear':null;
@@ -36,6 +36,7 @@ const isWolf=p=>p.role==='Hombre lobo'||!!p.turned;
 function kill(i,why){
  const p=getPlayer(i);if(!p||p.dead)return;
  p.dead=true;state.log.push(`${p.name} (${p.role}) murió: ${why}`);
+ if(why==='de amor')state.notes.push(`💔 ${p.name} murió de amor porque su pareja murió. Anúncialo al pueblo.`);
  if(i===state.model)state.players.forEach(c=>{if(c.role==='Niño Salvaje'&&!c.dead&&!c.turned){c.turned=true;state.log.push(`Secreto, no leer: ${c.name} (Niño Salvaje) ahora es hombre lobo`)}});
  if(p.role==='Cazador')state.queue.push({t:'hunter',i});
  if(state.sheriff===i){state.sheriff=null;state.queue.push({t:'sheriff',i})}
@@ -62,13 +63,13 @@ function winner(){
 }
 
 /** Comienza una nueva noche. */
-function night(){state.n++;state.step=0;state.phase='night';state.wolf=state.pois=null;state.healed=false;state.foxr='';selectedSeat=null}
+function night(){state.n++;state.step=0;state.phase='night';state.wolf=state.pois=null;state.healed=false;state.foxr='';state.notes=[];selectedSeat=null}
 
 /** Avanza de paso y resuelve las muertes al amanecer. */
 function next(){
  saveUndo();selectedSeat=null;state.step++;
  if(state.step>=steps().length){
-  state.phase='day';state.growl=null;const before=state.log.length;
+  state.phase='day';state.growl=null;state.voted=false;state.notes=[];const before=state.log.length;
   if(state.wolf!==null&&!state.healed)kill(state.wolf,'devorado');
   if(state.pois!==null)kill(state.pois,'envenenado');
   state.dawn=state.log.slice(before);
